@@ -92,24 +92,26 @@ nav [aria-current=page]{color:var(--ink);font-weight:800}nav [aria-current=page]
 <div id="v-oggi">
   <section class="b"><div class="w"><h2>Cosa sta facendo</h2><p id="now">Leggo lo stato del bot…</p><div id="nx"></div><p id="late" class="s" hidden></p></div></section>
   <section class="b" id="posS" hidden><div class="w" id="pos"></div></section>
-  <section class="b"><div class="w"><h2>Il mercato visto dal bot</h2><div id="mk"></div></div></section>
+  <section class="b"><div class="w"><h2>Il mercato visto dal bot</h2><div class="seg msel"></div><div id="mk"></div></div></section>
 </div>
 <div id="v-grafico" hidden><section class="b"><div class="w">
-  <div class="row" style="align-items:end;margin-bottom:12px"><div><p class="s m">Oro, dollari per oncia</p><b id="gp" style="white-space:nowrap;font-size:34px;line-height:1.1;font-weight:800"></b></div><p class="s m" id="gt" style="text-align:right"></p></div>
+  <div class="seg msel"></div>
+  <div class="row" style="align-items:end;margin-bottom:12px"><div><p class="s m" id="gn">Oro, dollari per oncia</p><b id="gp" style="white-space:nowrap;font-size:34px;line-height:1.1;font-weight:800"></b></div><p class="s m" id="gt" style="text-align:right"></p></div>
   <div class="seg" id="rng"></div><div id="ohlc"></div>
-  <svg id="cd" height="360" role="img" aria-label="Candele da 4 ore del prezzo dell'oro"></svg><div class="key" id="key"></div>
+  <svg id="cd" height="360" role="img" aria-label="Candele da 4 ore del prezzo"></svg><div class="key" id="key"></div>
   <p class="s m" style="margin-top:12px">Scorri il dito sul grafico per leggere ogni candela da 4 ore.</p>
 </div></section></div>
 <div id="v-operazioni" hidden>
   <section class="b"><div class="w"><div class="seg" id="flt"></div><div id="ops"></div></div></section>
 </div>
 <div id="v-risultati" hidden>
+  <section class="b" style="padding-bottom:0;border:0"><div class="w"><p class="s m" style="margin-bottom:6px">Mercato per la prova sul passato</p><div class="seg msel" style="margin:0"></div></div></section>
   <section class="b"><div class="w"><h2>Dal vivo</h2><div class="kv two big" id="res" style="margin-top:0"></div><div id="smp" style="margin-top:22px"></div></div></section>
   <section class="b" id="btS" hidden><div class="w"><h2>Prova sul passato</h2><div id="bt"></div><svg id="btc" height="150" role="img" aria-label="Andamento della prova sul passato" style="margin-top:18px"></svg><p class="s m" id="btn" style="margin-top:12px"></p></div></section>
 </div>
 <div id="v-diario" hidden>
   <section class="b"><div class="w"><div class="seg" id="lf"></div><div id="log"></div></div></section>
-  <section class="b"><div class="w"><h2>Le regole del bot</h2><ul id="rules"></ul><p class="s m" style="margin-top:16px">Il prezzo arriva da PAXG/USDT su Binance, un token che vale un'oncia d'oro e segue da vicino XAU/USD. Il conto è simulato, senza broker. Non è consulenza finanziaria e i risultati passati non garantiscono quelli futuri.</p></div></section>
+  <section class="b"><div class="w"><h2>Le regole del bot</h2><ul id="rules"></ul><p class="s m" style="margin-top:16px">I prezzi arrivano da Binance. Per l'oro si usa PAXG/USDT, un token che vale un'oncia d'oro e segue da vicino XAU/USD; per gli altri mercati ETH/USDT e SOL/USDT. Il conto è simulato, senza broker. Non è consulenza finanziaria e i risultati passati non garantiscono quelli futuri.</p></div></section>
 </div>
 </main>
 <nav aria-label="Sezioni"><div id="tabs"></div></nav>
@@ -137,12 +139,28 @@ const kv = a => a.map(([k, v, c]) => `<div><span>${k}</span><b class="${c || ''}
 const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 
 const TABS = [['oggi', 'Oggi', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], ['grafico', 'Grafico', 'M7 4v16M4.500 8h5v7h-5zM17 4v16M14.500 7h5v9h-5z'], ['operazioni', 'Operazioni', 'M7 20V5M3.500 8.500L7 5l3.500 3.500M17 4v15M13.500 15.500L17 19l3.500-3.500'], ['risultati', 'Risultati', 'M4 20h16M6.500 16v-4M12 16V5M17.500 16V9'], ['diario', 'Diario', 'M6 4h12v16H6zM9.500 9h5M9.500 13h5']];
+const MK = [{ id: 'ORO', nome: 'Oro', unit: 'oz', per: 'oncia' }, { id: 'ETH', nome: 'Ethereum', unit: 'ETH', per: 'ETH' }, { id: 'SOL', nome: 'Solana', unit: 'SOL', per: 'SOL' }];
+const info = id => MK.find(m => m.id === id) || MK[0];
+const K = id => (S && S.mk && S.mk[id]) || {};
+const qt = x => fin(x) ? x.toLocaleString('it-IT', { maximumFractionDigits: 3 }) : '—';
+const dp = x => Math.abs(x) < 1000 ? 2 : 0;
+const open = () => MK.filter(m => K(m.id).pos).map(m => ({ m, p: K(m.id).pos, price: K(m.id).price }));
+// accetta anche lo stato del vecchio bot solo-oro
+function norm(s) {
+  if (!s.mk) s.mk = { ORO: { pos: s.pos, chart: s.chart, market: s.market, bt: s.bt, price: s.last && s.last.price, priceT: s.last && s.last.priceT, text: s.last && s.last.text } };
+  return s;
+}
+let mkt = info(mem.get('bo.mkt')).id;
 let S = null, snap = false, busy = false, range = +(mem.get('bo.range') || 42), flt = 'tutte', lf = 'tutto', cur = 'oggi', sel = -1;
 
 const seg = (id, opts, get, set) => { const d = () => { $(id).innerHTML = opts.map(([v, t]) => `<button data-v="${v}" aria-pressed="${String(get()) === String(v)}">${t}</button>`).join(''); }; $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset.v); d(); render(); } }); d(); };
 seg('rng', [[18, '3 giorni'], [42, '1 settimana'], [90, "3 settimane"]], () => range, v => { range = +v; sel = -1; mem.set('bo.range', v); });
 seg('flt', [['tutte', 'Tutte'], ['vinte', 'Vinte'], ['perse', 'Perse']], () => flt, v => { flt = v; });
 seg('lf', [['tutto', 'Tutto'], ['op', 'Solo operazioni']], () => lf, v => { lf = v; });
+const msel = document.querySelectorAll('.msel');
+const drawSel = () => msel.forEach(e => { e.innerHTML = MK.map(m => `<button data-v="${m.id}" aria-pressed="${m.id === mkt}">${m.nome}</button>`).join(''); });
+msel.forEach(e => e.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; mkt = b.dataset.v; sel = -1; mem.set('bo.mkt', mkt); drawSel(); render(); }));
+drawSel();
 $('tabs').innerHTML = TABS.map(([k, t, p]) => `<button data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${t}</button>`).join('');
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === cur) scrollTo({ top: 0 }); else { go(b.dataset.k); try { history.replaceState(null, '', '#' + cur); } catch { } } });
 function go(k) {
@@ -157,13 +175,13 @@ function render() {
   if (!S) return;
   const L = S.last || {}, eq = fin(L.eq) ? L.eq : S.balance, net = eq - S.capital;
   $('st').className = L.status === 'ATTIVO' ? '' : 'w8';
-  $('st').lastElementChild.textContent = ({ 'ATTIVO': S.pos ? 'In posizione' : 'Attivo', 'MERCATO CHIUSO': 'Mercato chiuso', 'IN PAUSA': 'In pausa', 'DATI NON AGGIORNATI': 'Prezzi vecchi', 'IN ATTESA DEI DATI': 'Attende i prezzi' })[L.status] || '—';
+  $('st').lastElementChild.textContent = ({ 'ATTIVO': open().length ? 'In posizione' : 'Attivo', 'MERCATO CHIUSO': 'Mercato chiuso', 'IN PAUSA': 'In pausa', 'DATI NON AGGIORNATI': 'Prezzi vecchi', 'IN ATTESA DEI DATI': 'Attende i prezzi' })[L.status] || '—';
   ({ oggi() {
       $('eq').textContent = usd(eq);
       $('ch').textContent = `${sgn(net)} (${pct(net / S.capital, 2)}) dal ${dm(S.created)}`;
       line($('spark'), S.equity, S.capital, 'var(--on)', 110);
-      $('now').textContent = L.text || '—';
-      tick(); pos(L); market(L);
+      $('now').innerHTML = MK.some(m => K(m.id).text) ? MK.filter(m => K(m.id).text).map(m => `<span style="display:block;margin-bottom:10px"><b>${m.nome}.</b> ${esc(K(m.id).text)}</span>`).join('') : esc(L.text || '—');
+      tick(); pos(); market();
     }, grafico: chart, operazioni: ops, risultati: results, diario: diary })[cur]();
 }
 function tick() {
@@ -179,13 +197,12 @@ function track(p, x) {
   const a = p.stop, b = p.tp, f = v => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
   return `<div class="trk"><u style="width:${f(p.fill)}%"></u><u style="width:${100 - f(p.fill)}%"></u><i style="left:${f(x)}%"></i></div><div class="row s m"><span>Stop ${usd(p.stop)}</span><span>Obiettivo ${usd(p.tp)}</span></div>`;
 }
-function pos(L) {
-  const p = S.pos; $('posS').hidden = !p; if (!p) return;
-  const u = p.d * (L.price - p.fill) * p.qty;
-  $('pos').innerHTML = `<h2>Posizione aperta</h2><div class="row"><div><b style="font-size:19px">${side(p.d)} di ${nf(p.qty, 1)} oz</b><p class="s m">${esc(p.setup)}, da ${esc(when(p.entryT))}</p></div><b class="${cl(u)}" style="font-size:26px;white-space:nowrap">${sgn(u)}</b></div>${track(p, L.price)}<div class="kv">${kv([['Ingresso', usd(p.fill)], ['Rischio massimo', usd(p.risk)], ['Punteggio', nf(p.score, 0) + '/100']])}</div>${p.why && p.why.length ? `<p class="s m" style="margin-top:14px">Motivi: ${esc(p.why.join(', '))}</p>` : ''}`;
+function pos() {
+  const a = open(); $('posS').hidden = !a.length; if (!a.length) return;
+  $('pos').innerHTML = `<h2>${a.length > 1 ? 'Posizioni aperte' : 'Posizione aperta'}</h2>` + a.map(({ m, p, price }, i) => { const u = p.d * (price - p.fill) * p.qty; return `<div style="margin-top:${i ? 28 : 0}px"><div class="row"><div><b style="font-size:19px">${m.nome}: ${side(p.d).toLowerCase()} di ${qt(p.qty)} ${m.unit}</b><p class="s m">${esc(p.setup)}, da ${esc(when(p.entryT))}</p></div><b class="${cl(u)}" style="font-size:26px;white-space:nowrap;flex:none">${sgn(u)}</b></div>${track(p, price)}<div class="kv">${kv([['Ingresso', usd(p.fill)], ['Rischio massimo', usd(p.risk)], ['Punteggio', nf(p.score, 0) + '/100']])}</div>${p.why && p.why.length ? `<p class="s m" style="margin-top:14px">Motivi: ${esc(p.why.join(', '))}</p>` : ''}</div>`; }).join('');
 }
 function market() {
-  const m = S.market; if (!m) { $('mk').innerHTML = '<p class="m">Disponibile al primo controllo con i prezzi.</p>'; return; }
+  const m = K(mkt).market; if (!m) { $('mk').innerHTML = '<p class="m">Disponibile al primo controllo con i prezzi.</p>'; return; }
   const T = { RIALZISTA: ['Al rialzo', 'up', 'Il bot cerca soprattutto acquisti.'], RIBASSISTA: ['Al ribasso', 'dn', 'Il bot cerca soprattutto vendite.'], LATERALE: ['Laterale', '', 'Nessuna direzione chiara.'] }[m.trend] || ['—', '', ''];
   const g = (n, v, x, t, c = '') => `<div class="g"><div class="row"><b>${n}</b><b class="${c}">${v}</b></div>${fin(x) ? `<div class="sc"><i style="left:${Math.max(2, Math.min(98, x))}%"></i></div>` : ''}<p class="s m">${t}</p></div>`;
   $('mk').innerHTML = g('Direzione', T[0], NaN, T[2], T[1])
@@ -202,26 +219,26 @@ function line(el, E, base, col, H, right) {
   el.setAttribute('viewBox', `0 0 ${W} ${H}`);
   el.innerHTML = `<path d="M0 ${H - 24}L${p.join('L')}L${X(z[0])} ${H - 24}Z" fill="${col}" opacity=".12"/><path d="M0 ${Y(base)}H${W - R}" stroke="${col}" stroke-dasharray="3 5" opacity=".6"/><path d="M${p.join('L')}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(z[0])}" cy="${Y(z[1])}" r="5" fill="${col}"/><g fill="${right ? 'var(--mute)' : col}"><text y="${H - 4}">${esc(dm(E[0][0]))}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${esc(dm(z[0]))}</text>${right ? `<text x="${W - R + 9}" y="${Y(z[1]) + 4}">${nf(z[1], 0)}</text>` : ''}</g>`;
 }
-function bars() { const C = S.chart; if (!C) return []; const b = C.t.map((t, i) => ({ t, o: C.o[i], h: C.h[i], l: C.l[i], c: C.c[i], a: C.e21[i], z: C.e50[i] })); if (C.forming) b.push(C.forming); return b.slice(-range); }
+function bars() { const C = K(mkt).chart; if (!C) return []; const b = C.t.map((t, i) => ({ t, o: C.o[i], h: C.h[i], l: C.l[i], c: C.c[i], a: C.e21[i], z: C.e50[i] })); if (C.forming) b.push(C.forming); return b.slice(-range); }
 function chart() {
-  const L = S.last || {}, B = bars(), el = $('cd'), W = el.clientWidth, H = 360;
-  $('gp').textContent = usd(L.price); $('gt').textContent = 'controllo delle ' + hm(L.priceT) + ', ' + dm(L.priceT);
+  const L = K(mkt), B = bars(), el = $('cd'), W = el.clientWidth, H = 360;
+  $('gn').textContent = info(mkt).nome + ', dollari per ' + info(mkt).per; $('gp').textContent = usd(L.price); $('gt').textContent = 'controllo delle ' + hm(L.priceT) + ', ' + dm(L.priceT);
   if (!B.length) { $('ohlc').innerHTML = ''; el.innerHTML = ''; $('key').textContent = 'Il grafico compare al primo controllo con i prezzi.'; return; }
   if (!W) return;
-  const k = sel >= 0 && sel < B.length ? sel : B.length - 1, q = B[k], P = S.pos;
-  $('ohlc').innerHTML = [['Apre', q.o], ['Max', q.h], ['Min', q.l], ['Chiude', q.c]].map(([a, b]) => `<div><span>${a}</span><b>${nf(b, 0)}</b></div>`).join('');
+  const k = sel >= 0 && sel < B.length ? sel : B.length - 1, q = B[k], P = L.pos;
+  $('ohlc').innerHTML = [['Apre', q.o], ['Max', q.h], ['Min', q.l], ['Chiude', q.c]].map(([a, b]) => `<div><span>${a}</span><b>${nf(b, dp(b))}</b></div>`).join('');
   const lv = P ? [P.stop, P.tp, P.fill] : [], lo0 = Math.min(...B.map(b => b.l), ...lv), hi0 = Math.max(...B.map(b => b.h), ...lv), pd = (hi0 - lo0) * .06, lo = lo0 - pd, hi = hi0 + pd, R = 48, bw = (W - R) / B.length;
   const X = i => (i + .5) * bw, Y = v => 8 + (hi - v) / (hi - lo) * (H - 38);
   const raw = (hi - lo) / 5, pw = 10 ** Math.floor(Math.log10(raw)), f = raw / pw, st = (f < 1.500 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * pw;
   let o = '';
-  for (let v = Math.ceil(lo / st) * st; v < hi; v += st) o += `<path d="M0 ${Y(v)}H${W - R}" stroke="var(--line)"/><text x="${W}" y="${Y(v) + 4}" text-anchor="end" fill="var(--mute)">${nf(v, 0)}</text>`;
+  for (let v = Math.ceil(lo / st) * st; v < hi; v += st) o += `<path d="M0 ${Y(v)}H${W - R}" stroke="var(--line)"/><text x="${W}" y="${Y(v) + 4}" text-anchor="end" fill="var(--mute)">${nf(v, dp(hi))}</text>`;
   const n = Math.max(2, Math.floor((W - R) / 95));
   for (let j = 0; j < n; j++) { const i = Math.floor((j + .5) * B.length / n); o += `<text x="${X(i)}" y="${H - 4}" text-anchor="middle" fill="var(--mute)">${esc(dm(B[i].t))}</text>`; }
   B.forEach((b, i) => { const c = b.c >= b.o ? 'var(--up)' : 'var(--dn)', y = Y(Math.max(b.o, b.c)); o += `<path d="M${X(i)} ${Y(b.h)}V${Y(b.l)}" stroke="${c}" stroke-width="1.500"/><rect x="${X(i) - bw * .34}" y="${y}" width="${bw * .68}" height="${Math.max(1.500, Y(Math.min(b.o, b.c)) - y)}" fill="${c}"/>`; });
   for (const [m, c] of [['a', 'var(--blue)'], ['z', 'var(--line2)']]) { const p = B.map((b, i) => fin(b[m]) ? X(i).toFixed(1) + ' ' + Y(b[m]).toFixed(1) : 0).filter(Boolean); if (p.length) o += `<path d="M${p.join('L')}" fill="none" stroke="${c}" stroke-width="2"/>`; }
   if (P) for (const [v, t, c] of [[P.tp, 'Obiettivo', 'var(--up)'], [P.fill, 'Ingresso', 'var(--ink)'], [P.stop, 'Stop', 'var(--dn)']]) o += `<path d="M0 ${Y(v)}H${W - R}" stroke="${c}" stroke-width="2" stroke-dasharray="6 4"/><text x="4" y="${Y(v) - 5}" fill="${c}" style="font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${t}</text>`;
   let mk = false;
-  for (const t of S.trades || []) { const i = B.findIndex(b => t.inT >= b.t && t.inT < b.t + H4), j = B.findIndex(b => t.outT > b.t && t.outT <= b.t + H4); if (i < 0) continue; mk = true; o += (j >= 0 ? `<path d="M${X(i)} ${Y(t.fill)}L${X(j)} ${Y(t.exit)}" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(j)}" cy="${Y(t.exit)}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.500"/>` : '') + `<circle cx="${X(i)}" cy="${Y(t.fill)}" r="6" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.500"/>`; }
+  for (const t of (S.trades || []).filter(t => (t.sym || 'ORO') === mkt)) { const i = B.findIndex(b => t.inT >= b.t && t.inT < b.t + H4), j = B.findIndex(b => t.outT > b.t && t.outT <= b.t + H4); if (i < 0) continue; mk = true; o += (j >= 0 ? `<path d="M${X(i)} ${Y(t.fill)}L${X(j)} ${Y(t.exit)}" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(j)}" cy="${Y(t.exit)}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.500"/>` : '') + `<circle cx="${X(i)}" cy="${Y(t.fill)}" r="6" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.500"/>`; }
   if (sel >= 0) { const s = when(q.t); o += `<path d="M${X(k)} 8V${H - 30}" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="${Math.max(62, Math.min(W - R - 62, X(k)))}" y="4" text-anchor="middle" fill="var(--ink)" style="font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:5px">${esc(s)}</text>`; }
   el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = o;
   $('key').innerHTML = '<span style="color:var(--blue)">Media veloce (21)</span><span style="color:var(--line2)">Media lenta (50)</span>' + (mk ? '<span>Cerchio pieno: ingresso. Vuoto: uscita.</span>' : '');
@@ -230,17 +247,17 @@ const scrub = e => { if (e.type === 'pointermove' && e.pointerType === 'mouse' &
 $('cd').addEventListener('pointerdown', scrub); $('cd').addEventListener('pointermove', scrub);
 
 function ops() {
-  const all = S.trades || [], a = all.map((t, i) => [t, i]).filter(([t]) => flt === 'tutte' || (flt === 'vinte') === (t.pnl > 0)), p = S.pos;
+  const all = S.trades || [], a = all.map((t, i) => [t, i]).filter(([t]) => flt === 'tutte' || (flt === 'vinte') === (t.pnl > 0));
   let h = '';
-  if (p && flt === 'tutte') { const u = p.d * (S.last.price - p.fill) * p.qty; h += `<button class="op" data-i="p"><span><b>${side(p.d)}, aperta ora</b><span class="s m">${nf(p.qty, 1)} oz da ${usd(p.fill)}</span></span><b class="p ${cl(u)}">${sgn(u)}</b></button>`; }
-  h += a.map(([t, i]) => `<button class="op" data-i="${i}"><span><b>${side(t.d)}</b><span class="s m">${esc(dm(t.outT))}, chiusa per ${esc(t.why)}</span></span><b class="p ${cl(t.pnl)}">${sgn(t.pnl)}</b></button>`).join('');
+  if (flt === 'tutte') for (const { m, p, price } of open()) { const u = p.d * (price - p.fill) * p.qty; h += `<button class="op" data-i="p:${m.id}"><span><b>${m.nome}: ${side(p.d).toLowerCase()}, aperta ora</b><span class="s m">${qt(p.qty)} ${m.unit} da ${usd(p.fill)}</span></span><b class="p ${cl(u)}">${sgn(u)}</b></button>`; }
+  h += a.map(([t, i]) => `<button class="op" data-i="${i}"><span><b>${info(t.sym).nome}: ${side(t.d).toLowerCase()}</b><span class="s m">${esc(dm(t.outT))}, chiusa per ${esc(t.why)}</span></span><b class="p ${cl(t.pnl)}">${sgn(t.pnl)}</b></button>`).join('');
   if (all.length && flt === 'tutte') { const s = all.reduce((x, t) => x + t.pnl, 0); h += `<div class="row" style="padding-top:16px"><span class="m">Totale di ${all.length} ${all.length === 1 ? 'operazione chiusa' : 'operazioni chiuse'}</span><b class="${cl(s)}">${sgn(s)}</b></div>`; }
   $('ops').innerHTML = h || `<p class="empty">${flt === 'vinte' ? 'Ancora nessuna operazione vinta.' : flt === 'perse' ? 'Nessuna operazione persa.' : 'Ancora nessuna operazione. Quando il bot ne apre una, la trovi qui.'}</p>`;
 }
 $('ops').addEventListener('click', e => {
   const b = e.target.closest('.op'); if (!b) return;
-  const live = b.dataset.i === 'p', t = live ? S.pos : S.trades[+b.dataset.i], x = live ? S.last.price : t.exit, u = live ? t.d * (x - t.fill) * t.qty : t.pnl;
-  $('dt').innerHTML = `<div class="row"><h2 style="margin:0">${side(t.d)} di ${nf(t.qty, 1)} oz</h2><b class="${cl(u)}" style="font-size:24px;white-space:nowrap">${sgn(u)}</b></div><p class="m">${esc(t.setup)}, punteggio ${esc(t.score)}/100</p>${track(t, x)}<div class="kv two">${kv([['Ingresso', usd(t.fill)], [live ? 'Prezzo ora' : 'Uscita', usd(x)], ['Aperta', esc(when(t.openedAt || t.inT))], live ? ['Rischio massimo', usd(t.risk)] : ['Chiusa', esc(when(t.outT))]].concat(live ? [] : [['Durata', dur(t.outT - t.inT)], ['Motivo', esc(t.why.charAt(0).toUpperCase() + t.why.slice(1))]]))}</div>${live ? '' : `<p class="s m" style="margin-top:16px">Ha ${t.pnl >= 0 ? 'guadagnato' : 'perso'} ${nf(Math.abs(t.r))} volte la cifra messa a rischio.</p>`}<button class="cta" id="x">Chiudi</button>`;
+  const live = b.dataset.i.startsWith('p:'), id = live ? b.dataset.i.slice(2) : S.trades[+b.dataset.i].sym, m = info(id), t = live ? K(id).pos : S.trades[+b.dataset.i], x = live ? K(id).price : t.exit, u = live ? t.d * (x - t.fill) * t.qty : t.pnl;
+  $('dt').innerHTML = `<div class="row"><h2 style="margin:0">${m.nome}: ${side(t.d).toLowerCase()} di ${qt(t.qty)} ${m.unit}</h2><b class="${cl(u)}" style="font-size:24px;white-space:nowrap">${sgn(u)}</b></div><p class="m">${esc(t.setup)}, punteggio ${esc(t.score)}/100</p>${track(t, x)}<div class="kv two">${kv([['Ingresso', usd(t.fill)], [live ? 'Prezzo ora' : 'Uscita', usd(x)], ['Aperta', esc(when(t.openedAt || t.inT))], live ? ['Rischio massimo', usd(t.risk)] : ['Chiusa', esc(when(t.outT))]].concat(live ? [] : [['Durata', dur(t.outT - t.inT)], ['Motivo', esc(t.why.charAt(0).toUpperCase() + t.why.slice(1))]]))}</div>${live ? '' : `<p class="s m" style="margin-top:16px">Ha ${t.pnl >= 0 ? 'guadagnato' : 'perso'} ${nf(Math.abs(t.r))} volte la cifra messa a rischio.</p>`}<button class="cta" id="x">Chiudi</button>`;
   $('dlg').showModal(); $('x').onclick = () => $('dlg').close();
 });
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
@@ -249,27 +266,27 @@ function results() {
   const s = S.stats || { n: 0 }, n = s.n || 0;
   $('res').innerHTML = kv([['Guadagno chiuso', sgn(S.balance - S.capital), S.balance < S.capital ? 'dn' : S.balance > S.capital ? 'up' : ''], ['Operazioni', n], ['Vinte', n ? share(s.winRate) : '—'], ['Calo massimo', nf((s.maxDD || 0) * 100, 1) + '%']]);
   $('smp').innerHTML = n < 30 ? `<b>${n} di 30 operazioni</b><div class="prog"><i style="width:${n / 30 * 100}%"></i></div><p class="s m">Sotto le 30 operazioni questi numeri dipendono molto dal caso: non dicono ancora se il bot funziona.</p>` : `<p class="s m">Guadagni divisi per perdite: ${pf(s.pf)}. Sopra 1 il bot guadagna.</p>`;
-  const b = S.bt; $('btS').hidden = !b; if (!b) return;
+  const b = K(mkt).bt; $('btS').hidden = !b; if (!b) return;
   const mx = Math.max(Math.abs(b.ret), Math.abs(b.buyHold), .01), r = (t, v) => `<div class="row"><span>${t}</span><b class="${cl(v)}">${pct(v)}</b></div><div class="h" style="width:${Math.max(2, Math.abs(v) / mx * 100)}%;background:var(--${cl(v)})"></div>`;
-  $('bt').innerHTML = `<p>Le stesse regole applicate ai prezzi reali dal ${esc(dm(b.from))} al ${esc(dm(b.to))}.</p><div class="vs">${r('Bot', b.ret)}${r('Comprare oro e tenerlo', b.buyHold)}</div><div class="kv">${kv([['Operazioni', b.n], ['Vinte', share(b.winRate)], ['Calo massimo', nf(b.maxDD * 100, 1) + '%']])}</div>`;
-  line($('btc'), b.curve, S.capital, 'var(--line2)', 150, true);
+  $('bt').innerHTML = `<p>Le stesse regole applicate ai prezzi reali dal ${esc(dm(b.from))} al ${esc(dm(b.to))}.</p><div class="vs">${r('Bot', b.ret)}${r(`Comprare ${mkt === 'ORO' ? 'oro' : info(mkt).nome} e tenerlo`, b.buyHold)}</div><div class="kv">${kv([['Operazioni', b.n], ['Vinte', share(b.winRate)], ['Calo massimo', nf(b.maxDD * 100, 1) + '%']])}</div>`;
+  $('btc').style.display = b.curve ? '' : 'none'; line($('btc'), b.curve, S.capital, 'var(--line2)', 150, true);
   $('btn').textContent = `Conto partito da ${usd(S.capital, 0)}. Guadagni divisi per perdite: ${pf(b.pf)}.` + (b.n < 30 ? ' Il campione è piccolo: è un indizio, non una prova.' : '');
 }
 function diary() {
   const op = x => /^(Apert|Chius)/.test(x.text), a = (S.log || []).filter(x => lf === 'tutto' || op(x)); let d = '', h = '';
-  for (const x of a) { const g = dt(x.at, { weekday: 'long', day: 'numeric', month: 'long' }); if (g !== d) { d = g; h += `<p class="day">${esc(g.charAt(0).toUpperCase() + g.slice(1))}</p>`; } h += `<div class="ev ${op(x) ? 'k' : ''}"><span class="m">${esc(hm(x.at))}</span><span>${esc(x.text)}</span></div>`; }
+  for (const x of a) { const g = dt(x.at, { weekday: 'long', day: 'numeric', month: 'long' }); if (g !== d) { d = g; h += `<p class="day">${esc(g.charAt(0).toUpperCase() + g.slice(1))}</p>`; } h += `<div class="ev ${op(x) ? 'k' : ''}"><span class="m">${esc(hm(x.at))}</span><span>${x.sym ? '<b>' + info(x.sym).nome + '.</b> ' : ''}${esc(x.text)}</span></div>`; }
   $('log').innerHTML = h || '<p class="empty">Ancora niente da mostrare.</p>';
   const r = S.rules || {};
-  $('rules').innerHTML = ['Controlla il mercato circa ogni 15 minuti per stop e obiettivo; decide se aprire a ogni candela da 4 ore.', `Apre solo con almeno ${r.minScore} punti su 100 e un obiettivo pari ad almeno ${nf(r.minRR, 1)} volte il rischio.`, `Rischia al massimo l'${r.riskPct}% del conto per operazione, sempre con stop e obiettivo.`, 'Tiene una sola posizione alla volta.', `Chiude comunque dopo ${r.maxHold} candele (${nf(r.maxHold / 6, 0)} giorni di mercato).`, `Si ferma fino al giorno dopo se perde il ${r.dailyLossPct}% in un giorno.`, 'Nel fine settimana non apre nulla.'].map(t => `<li>${esc(t)}</li>`).join('');
+  $('rules').innerHTML = ['Controlla il mercato circa ogni 15 minuti per stop e obiettivo; decide se aprire a ogni candela da 4 ore.', `Apre solo con almeno ${r.minScore} punti su 100 e un obiettivo pari ad almeno ${nf(r.minRR, 1)} volte il rischio.`, `Rischia al massimo l'${r.riskPct}% del conto per operazione, sempre con stop e obiettivo.`, 'Segue Oro, Ethereum e Solana con un unico conto: al massimo una posizione per mercato.', `Chiude comunque dopo ${r.maxHold} candele (${nf(r.maxHold / 6, 0)} giorni di mercato).`, `Non apre nuove posizioni fino al giorno dopo se il conto perde il ${r.dailyLossPct}% in un giorno.`, 'Sull\u2019oro nel fine settimana non apre nulla.'].map(t => `<li>${esc(t)}</li>`).join('');
 }
 async function load() {
   if (snap || busy) return; busy = true; $('reload').classList.add('spin');
-  try { const r = await fetch('state.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; S = await r.json(); render(); }
+  try { const r = await fetch('state.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; S = norm(await r.json()); render(); }
   catch { if (!S) { $('now').textContent = 'Non riesco a leggere lo stato del bot. Tocca la freccia in alto per riprovare.'; $('eq').textContent = '—'; } else { $('late').hidden = false; $('late').textContent = 'Aggiornamento non riuscito: vedi gli ultimi dati ricevuti.'; } }
   busy = false; $('reload').classList.remove('spin');
 }
 const emb = $('botState').textContent.trim();
-if (emb) try { S = JSON.parse(emb); snap = true; $('reload').hidden = true; } catch { }
+if (emb) try { S = norm(JSON.parse(emb)); snap = true; $('reload').hidden = true; } catch { }
 go(location.hash.slice(1)); load();
 $('reload').addEventListener('click', load);
 let lw = innerWidth; addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; render(); } });

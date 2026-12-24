@@ -1,0 +1,41 @@
+name: Bot oro demo
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: bot-oro
+  cancel-in-progress: false
+jobs:
+  ciclo:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scarica i prezzi
+        run: |
+          U="https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&limit=1000"
+          curl -sfS --max-time 30 "$U&interval=4h" -o /tmp/4h.json || : > /tmp/4h.json
+          curl -sfS --max-time 30 "$U&interval=15m" -o /tmp/15m.json || : > /tmp/15m.json
+      - name: Esegui il bot
+        run: CANDLES_15M=/tmp/15m.json node bot.js state.json /tmp/4h.json state.json
+      - name: Salva lo stato
+        run: |
+          git config user.name "bot-oro"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || git commit -m "Stato del bot"
+          git push
+      - name: Prepara l'app
+        run: |
+          mkdir _site
+          cp index.html state.json manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5

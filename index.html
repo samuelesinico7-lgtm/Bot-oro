@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Bot Oro demo</title>
+<meta name="claude:search" content="A phone-style app for an automatic demo trading bot on gold (XAU/USD). Five tabs show the simulated balance and open position, a touch candlestick chart, the list of trades with details, results with a backtest, and the bot's diary. Bright gold header, white or dark body, bottom tab bar, like a mobile trading or banking app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f0bf2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bot Oro">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15130d);--ink:light-dark(#1d1806,#f6f1e2);--mute:light-dark(#6a6350,#aca48d);--soft:light-dark(#f6f3ea,#221f16);--line:light-dark(#e6e0cf,#383325);--gold:light-dark(#f0bf2e,#d9a820);--on:#1d1600;--up:light-dark(#0a7d55,#45c795);--dn:light-dark(#c4302b,#ff7d73);--blue:light-dark(#2457c5,#86aaff);--line2:light-dark(#8a6500,#e8bd45);--safeb:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:calc(84px + var(--safeb))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+h1,h2,h3,p{margin:0}
+h2{font-size:21px;line-height:1.2;font-weight:800;margin-bottom:12px}
+.w{max-width:680px;margin:0 auto;padding-inline:max(18px,env(safe-area-inset-left,0px)) max(18px,env(safe-area-inset-right,0px))}
+section.b{padding-block:26px}section.b+section.b{border-top:1px solid var(--line)}
+.m{color:var(--mute)}.s{font-size:14px}.up{color:var(--up)}.dn{color:var(--dn)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+svg{display:block;width:100%;overflow:visible}svg text{font:500 13px Figtree,system-ui,sans-serif}
+/* testata */
+header{background:var(--gold);color:var(--on);padding-top:env(safe-area-inset-top,0px)}
+header .row{min-height:56px}
+header h1{font-size:19px;font-weight:800}
+#st{display:flex;align-items:center;gap:7px;font-weight:700;font-size:14px}
+#st i{width:9px;height:9px;border-radius:50%;background:var(--on)}#st.w8 i{background:none;border:2px solid var(--on)}
+#reload{width:44px;margin-right:-10px;display:grid;place-items:center}
+#hero{padding-bottom:18px}
+#eq{font-size:clamp(42px,13vw,58px);line-height:1.05;font-weight:800;letter-spacing:-.03em}
+#ch{font-weight:700;margin:4px 0 14px}
+/* prossimo controllo */
+#nx .bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:10px}#nx .bar i{display:block;height:100%;background:var(--gold)}
+#now{font-size:19px;line-height:1.4;font-weight:600}
+#late{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:14px}
+/* posizione */
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin-top:16px}.kv.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kv span{display:block;font-size:14px;color:var(--mute)}.kv b{font-size:17px}
+.big b{font-size:30px;line-height:1.15;font-weight:800}
+.trk{position:relative;height:10px;border-radius:5px;margin:22px 0 8px;display:flex;overflow:visible}
+.trk u{height:100%;background:var(--dn)}.trk u+u{background:var(--up)}.trk u:first-child{border-radius:5px 0 0 5px}.trk u:nth-child(2){border-radius:0 5px 5px 0}
+.trk i{position:absolute;top:-6px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--ink);border:4px solid var(--bg)}
+/* mercato */
+.g{padding:13px 0;border-bottom:1px solid var(--line)}.g:last-child{border:0;padding-bottom:0}
+.g .sc{position:relative;height:6px;border-radius:3px;background:var(--soft);margin:9px 0 6px}.g .sc i{position:absolute;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--gold);border:2px solid var(--ink)}
+/* segmenti */
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:2px;margin-bottom:14px}.seg button{flex:1;border-radius:10px;font-weight:600;font-size:15px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#cd{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#ohlc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 10px;font-size:15px}#ohlc span{display:block;font-size:13px;color:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;font-weight:600}
+/* operazioni */
+.op{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
+.op b{font-size:17px;display:block}.op .p{text-align:right;white-space:nowrap}
+.empty{padding:18px 0;color:var(--mute)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:680px;max-height:88dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0}
+dialog::backdrop{background:#0009}dialog .w{padding-block:20px calc(24px + var(--safeb))}
+.cta{width:100%;background:var(--ink);color:var(--bg);border-radius:14px;font-weight:700;min-height:50px;margin-top:22px}
+/* risultati */
+.vs{margin-top:14px}.vs .h{height:26px;border-radius:6px;margin:4px 0 14px}
+.prog{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:var(--gold)}
+/* diario */
+.day{font-weight:800;margin:20px 0 4px}.day:first-child{margin-top:0}
+.ev{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.ev.k{font-weight:700}
+ul{margin:0;padding-left:20px}li{margin:8px 0}
+/* barra */
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--safeb);z-index:5}
+nav div{display:flex;max-width:680px;margin:0 auto}
+nav button{flex:1;padding:8px 0 7px;font-size:13px;font-weight:600;color:var(--mute);line-height:1.2}
+nav svg{width:25px;height:25px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current=page]{color:var(--ink);font-weight:800}nav [aria-current=page] svg{background:var(--gold);color:var(--on);border-radius:9px;outline:4px solid var(--gold);outline-offset:-1px;width:21px;height:21px;margin:2px auto 5px}
+@media(prefers-reduced-motion:no-preference){#reload.spin svg{animation:r .7s linear infinite}@keyframes r{to{rotate:360deg}}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <div class="row"><h1 id="ttl">Bot Oro</h1><div class="row" style="gap:4px"><span id="st"><i></i><span>Carico</span></span>
+  <button id="reload" aria-label="Aggiorna"><svg viewBox="0 0 24 24" style="width:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button></div></div>
+  <div id="hero"><p class="s">Conto demo, soldi simulati</p><div id="eq">…</div><p id="ch">&nbsp;</p><svg id="spark" height="110" role="img" aria-label="Andamento del conto"></svg></div>
+</div></header>
+
+<main>
+<div id="v-oggi">
+  <section class="b"><div class="w"><h2>Cosa sta facendo</h2><p id="now">Leggo lo stato del bot…</p><div id="nx"></div><p id="late" class="s" hidden></p></div></section>
+  <section class="b" id="posS" hidden><div class="w" id="pos"></div></section>
+  <section class="b"><div class="w"><h2>Il mercato visto dal bot</h2><div id="mk"></div></div></section>
+</div>
+<div id="v-grafico" hidden><section class="b"><div class="w">
+  <div class="row" style="align-items:end;margin-bottom:12px"><div><p class="s m">Oro, dollari per oncia</p><b id="gp" style="white-space:nowrap;font-size:34px;line-height:1.1;font-weight:800"></b></div><p class="s m" id="gt" style="text-align:right"></p></div>
+  <div class="seg" id="rng"></div><div id="ohlc"></div>
+  <svg id="cd" height="360" role="img" aria-label="Candele da 4 ore del prezzo dell'oro"></svg><div class="key" id="key"></div>
+  <p class="s m" style="margin-top:12px">Scorri il dito sul grafico per leggere ogni candela da 4 ore.</p>
+</div></section></div>
+<div id="v-operazioni" hidden>
+  <section class="b"><div class="w"><div class="seg" id="flt"></div><div id="ops"></div></div></section>
+</div>
+<div id="v-risultati" hidden>
+  <section class="b"><div class="w"><h2>Dal vivo</h2><div class="kv two big" id="res" style="margin-top:0"></div><div id="smp" style="margin-top:22px"></div></div></section>
+  <section class="b" id="btS" hidden><div class="w"><h2>Prova sul passato</h2><div id="bt"></div><svg id="btc" height="150" role="img" aria-label="Andamento della prova sul passato" style="margin-top:18px"></svg><p class="s m" id="btn" style="margin-top:12px"></p></div></section>
+</div>
+<div id="v-diario" hidden>
+  <section class="b"><div class="w"><div class="seg" id="lf"></div><div id="log"></div></div></section>
+  <section class="b"><div class="w"><h2>Le regole del bot</h2><ul id="rules"></ul><p class="s m" style="margin-top:16px">Il prezzo arriva da PAXG/USDT su Binance, un token che vale un'oncia d'oro e segue da vicino XAU/USD. Il conto è simulato, senza broker. Non è consulenza finanziaria e i risultati passati non garantiscono quelli futuri.</p></div></section>
+</div>
+</main>
+<nav aria-label="Sezioni"><div id="tabs"></div></nav>
+<dialog id="dlg" aria-label="Dettaglio operazione"><div class="w" id="dt"></div></dialog>
+
+<script type="application/json" id="botState"></script>
+<script>
+{
+const $ = id => document.getElementById(id), fin = Number.isFinite, H4 = 144e5;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (x, d = 2) => fin(x) ? x.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }) : '—';
+const usd = (x, d) => fin(x) ? nf(x, d) + ' $' : '—';
+const sg = (x, t) => (x > 0 ? '+' : x < 0 ? '−' : '') + t(Math.abs(x));
+const sgn = x => fin(x) ? sg(x, usd) : '—';
+const pct = (x, d = 1) => fin(x) ? sg(x, a => nf(a * 100, d) + '%') : '—';
+const share = x => fin(x) ? nf(x * 100, 0) + '%' : '—';
+const dt = (t, o) => fin(t) ? new Date(t).toLocaleString('it-IT', o) : '—';
+const when = t => dt(t, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const hm = t => dt(t, { hour: '2-digit', minute: '2-digit' });
+const dm = t => dt(t, { day: 'numeric', month: 'short' });
+const side = d => d > 0 ? 'Acquisto' : 'Vendita', cl = x => x >= 0 ? 'up' : 'dn';
+const pf = x => x === 'inf' ? '∞' : nf(x);
+const dur = ms => { const h = Math.max(0, Math.round(ms / 36e5)); return h < 24 ? h + (h === 1 ? ' ora' : ' ore') : Math.floor(h / 24) + ' g ' + h % 24 + ' h'; };
+const kv = a => a.map(([k, v, c]) => `<div><span>${k}</span><b class="${c || ''}">${v}</b></div>`).join('');
+const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
+
+const TABS = [['oggi', 'Oggi', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'], ['grafico', 'Grafico', 'M7 4v16M4.500 8h5v7h-5zM17 4v16M14.500 7h5v9h-5z'], ['operazioni', 'Operazioni', 'M7 20V5M3.500 8.500L7 5l3.500 3.500M17 4v15M13.500 15.500L17 19l3.500-3.500'], ['risultati', 'Risultati', 'M4 20h16M6.500 16v-4M12 16V5M17.500 16V9'], ['diario', 'Diario', 'M6 4h12v16H6zM9.500 9h5M9.500 13h5']];
+let S = null, snap = false, busy = false, range = +(mem.get('bo.range') || 42), flt = 'tutte', lf = 'tutto', cur = 'oggi', sel = -1;
+
+const seg = (id, opts, get, set) => { const d = () => { $(id).innerHTML = opts.map(([v, t]) => `<button data-v="${v}" aria-pressed="${String(get()) === String(v)}">${t}</button>`).join(''); }; $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset.v); d(); render(); } }); d(); };
+seg('rng', [[18, '3 giorni'], [42, '1 settimana'], [90, "3 settimane"]], () => range, v => { range = +v; sel = -1; mem.set('bo.range', v); });
+seg('flt', [['tutte', 'Tutte'], ['vinte', 'Vinte'], ['perse', 'Perse']], () => flt, v => { flt = v; });
+seg('lf', [['tutto', 'Tutto'], ['op', 'Solo operazioni']], () => lf, v => { lf = v; });
+$('tabs').innerHTML = TABS.map(([k, t, p]) => `<button data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${t}</button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === cur) scrollTo({ top: 0 }); else { go(b.dataset.k); try { history.replaceState(null, '', '#' + cur); } catch { } } });
+function go(k) {
+  cur = TABS.some(t => t[0] === k) ? k : 'oggi';
+  for (const [t, name] of TABS) { $('v-' + t).hidden = t !== cur; if (t === cur) $('ttl').textContent = t === 'oggi' ? 'Bot Oro' : name; }
+  for (const b of $('tabs').children) b.dataset.k === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  $('hero').hidden = cur !== 'oggi'; scrollTo(0, 0); render();
+}
+addEventListener('hashchange', () => go(location.hash.slice(1)));
+
+function render() {
+  if (!S) return;
+  const L = S.last || {}, eq = fin(L.eq) ? L.eq : S.balance, net = eq - S.capital;
+  $('st').className = L.status === 'ATTIVO' ? '' : 'w8';
+  $('st').lastElementChild.textContent = ({ 'ATTIVO': S.pos ? 'In posizione' : 'Attivo', 'MERCATO CHIUSO': 'Mercato chiuso', 'IN PAUSA': 'In pausa', 'DATI NON AGGIORNATI': 'Prezzi vecchi', 'IN ATTESA DEI DATI': 'Attende i prezzi' })[L.status] || '—';
+  ({ oggi() {
+      $('eq').textContent = usd(eq);
+      $('ch').textContent = `${sgn(net)} (${pct(net / S.capital, 2)}) dal ${dm(S.created)}`;
+      line($('spark'), S.equity, S.capital, 'var(--on)', 110);
+      $('now').textContent = L.text || '—';
+      tick(); pos(L); market(L);
+    }, grafico: chart, operazioni: ops, risultati: results, diario: diary })[cur]();
+}
+function tick() {
+  if (!S || cur !== 'oggi') return;
+  const n = S.next, now = Date.now(), left = n - now;
+  if (!fin(n)) { $('nx').innerHTML = ''; return; }
+  const m = Math.max(0, Math.ceil(left / 6e4)), t = m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : m + ' min';
+  $('nx').innerHTML = `<div class="row s" style="margin-top:18px"><span class="m">Ultimo controllo ${esc(hm(S.last.at))}</span><b>${left > 0 && !snap ? 'Prossimo tra ' + t : 'Prossimo alle ' + esc(hm(n))}</b></div><div class="bar"><i style="width:${snap ? 0 : Math.max(0, Math.min(100, (now - S.last.at) / (n - S.last.at) * 100))}%"></i></div>`;
+  const late = !snap && left < -45 * 6e4;
+  $('late').hidden = !late; if (late) $('late').textContent = `Il controllo delle ${hm(n)} è in ritardo: i dati qui sono fermi al ${when(S.last.at)}.`;
+}
+function track(p, x) {
+  const a = p.stop, b = p.tp, f = v => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
+  return `<div class="trk"><u style="width:${f(p.fill)}%"></u><u style="width:${100 - f(p.fill)}%"></u><i style="left:${f(x)}%"></i></div><div class="row s m"><span>Stop ${usd(p.stop)}</span><span>Obiettivo ${usd(p.tp)}</span></div>`;
+}
+function pos(L) {
+  const p = S.pos; $('posS').hidden = !p; if (!p) return;
+  const u = p.d * (L.price - p.fill) * p.qty;
+  $('pos').innerHTML = `<h2>Posizione aperta</h2><div class="row"><div><b style="font-size:19px">${side(p.d)} di ${nf(p.qty, 1)} oz</b><p class="s m">${esc(p.setup)}, da ${esc(when(p.entryT))}</p></div><b class="${cl(u)}" style="font-size:26px;white-space:nowrap">${sgn(u)}</b></div>${track(p, L.price)}<div class="kv">${kv([['Ingresso', usd(p.fill)], ['Rischio massimo', usd(p.risk)], ['Punteggio', nf(p.score, 0) + '/100']])}</div>${p.why && p.why.length ? `<p class="s m" style="margin-top:14px">Motivi: ${esc(p.why.join(', '))}</p>` : ''}`;
+}
+function market() {
+  const m = S.market; if (!m) { $('mk').innerHTML = '<p class="m">Disponibile al primo controllo con i prezzi.</p>'; return; }
+  const T = { RIALZISTA: ['Al rialzo', 'up', 'Il bot cerca soprattutto acquisti.'], RIBASSISTA: ['Al ribasso', 'dn', 'Il bot cerca soprattutto vendite.'], LATERALE: ['Laterale', '', 'Nessuna direzione chiara.'] }[m.trend] || ['—', '', ''];
+  const g = (n, v, x, t, c = '') => `<div class="g"><div class="row"><b>${n}</b><b class="${c}">${v}</b></div>${fin(x) ? `<div class="sc"><i style="left:${Math.max(2, Math.min(98, x))}%"></i></div>` : ''}<p class="s m">${t}</p></div>`;
+  $('mk').innerHTML = g('Direzione', T[0], NaN, T[2], T[1])
+    + g('Forza della tendenza (ADX)', nf(m.adx, 1), m.adx / 60 * 100, m.adx >= 25 ? 'Forte.' : m.adx >= 20 ? 'Moderata.' : 'Debole: i movimenti si esauriscono facilmente.')
+    + g('Pressione (RSI)', nf(m.rsi, 1), m.rsi, m.rsi >= 70 ? 'Prezzo tirato verso l’alto.' : m.rsi <= 30 ? 'Prezzo tirato verso il basso.' : 'In equilibrio tra chi compra e chi vende.')
+    + g('Oscillazione media in 4 ore', usd(m.atr), NaN, 'Serve al bot per decidere a che distanza mettere lo stop.')
+    + (m.best ? g('Miglior occasione vista', nf(m.best.score, 0) + '/100', m.best.score, `${side(m.best.side === 'LONG' ? 1 : -1)}, ${esc(String(m.best.setup || '').toLowerCase())}. Servono almeno ${esc(S.rules.minScore)} punti e tutti i filtri di rischio.`) : '');
+}
+function line(el, E, base, col, H, right) {
+  const W = el.clientWidth; if (!W || !E || E.length < 2) { el.innerHTML = ''; return; }
+  const v = E.map(e => e[1]), lo0 = Math.min(base, ...v), hi0 = Math.max(base, ...v), pd = (hi0 - lo0) * .12 || base * .002, lo = lo0 - pd, hi = hi0 + pd, R = right ? 66 : 5;
+  const X = t => (t - E[0][0]) / (E[E.length - 1][0] - E[0][0] || 1) * (W - R), Y = y => 4 + (hi - y) / (hi - lo) * (H - 30);
+  const p = E.map(e => X(e[0]).toFixed(1) + ' ' + Y(e[1]).toFixed(1)), z = E[E.length - 1];
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el.innerHTML = `<path d="M0 ${H - 24}L${p.join('L')}L${X(z[0])} ${H - 24}Z" fill="${col}" opacity=".12"/><path d="M0 ${Y(base)}H${W - R}" stroke="${col}" stroke-dasharray="3 5" opacity=".6"/><path d="M${p.join('L')}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(z[0])}" cy="${Y(z[1])}" r="5" fill="${col}"/><g fill="${right ? 'var(--mute)' : col}"><text y="${H - 4}">${esc(dm(E[0][0]))}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${esc(dm(z[0]))}</text>${right ? `<text x="${W - R + 9}" y="${Y(z[1]) + 4}">${nf(z[1], 0)}</text>` : ''}</g>`;
+}
+function bars() { const C = S.chart; if (!C) return []; const b = C.t.map((t, i) => ({ t, o: C.o[i], h: C.h[i], l: C.l[i], c: C.c[i], a: C.e21[i], z: C.e50[i] })); if (C.forming) b.push(C.forming); return b.slice(-range); }
+function chart() {
+  const L = S.last || {}, B = bars(), el = $('cd'), W = el.clientWidth, H = 360;
+  $('gp').textContent = usd(L.price); $('gt').textContent = 'controllo delle ' + hm(L.priceT) + ', ' + dm(L.priceT);
+  if (!B.length) { $('ohlc').innerHTML = ''; el.innerHTML = ''; $('key').textContent = 'Il grafico compare al primo controllo con i prezzi.'; return; }
+  if (!W) return;
+  const k = sel >= 0 && sel < B.length ? sel : B.length - 1, q = B[k], P = S.pos;
+  $('ohlc').innerHTML = [['Apre', q.o], ['Max', q.h], ['Min', q.l], ['Chiude', q.c]].map(([a, b]) => `<div><span>${a}</span><b>${nf(b, 0)}</b></div>`).join('');
+  const lv = P ? [P.stop, P.tp, P.fill] : [], lo0 = Math.min(...B.map(b => b.l), ...lv), hi0 = Math.max(...B.map(b => b.h), ...lv), pd = (hi0 - lo0) * .06, lo = lo0 - pd, hi = hi0 + pd, R = 48, bw = (W - R) / B.length;
+  const X = i => (i + .5) * bw, Y = v => 8 + (hi - v) / (hi - lo) * (H - 38);
+  const raw = (hi - lo) / 5, pw = 10 ** Math.floor(Math.log10(raw)), f = raw / pw, st = (f < 1.500 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * pw;
+  let o = '';
+  for (let v = Math.ceil(lo / st) * st; v < hi; v += st) o += `<path d="M0 ${Y(v)}H${W - R}" stroke="var(--line)"/><text x="${W}" y="${Y(v) + 4}" text-anchor="end" fill="var(--mute)">${nf(v, 0)}</text>`;
+  const n = Math.max(2, Math.floor((W - R) / 95));
+  for (let j = 0; j < n; j++) { const i = Math.floor((j + .5) * B.length / n); o += `<text x="${X(i)}" y="${H - 4}" text-anchor="middle" fill="var(--mute)">${esc(dm(B[i].t))}</text>`; }
+  B.forEach((b, i) => { const c = b.c >= b.o ? 'var(--up)' : 'var(--dn)', y = Y(Math.max(b.o, b.c)); o += `<path d="M${X(i)} ${Y(b.h)}V${Y(b.l)}" stroke="${c}" stroke-width="1.500"/><rect x="${X(i) - bw * .34}" y="${y}" width="${bw * .68}" height="${Math.max(1.500, Y(Math.min(b.o, b.c)) - y)}" fill="${c}"/>`; });
+  for (const [m, c] of [['a', 'var(--blue)'], ['z', 'var(--line2)']]) { const p = B.map((b, i) => fin(b[m]) ? X(i).toFixed(1) + ' ' + Y(b[m]).toFixed(1) : 0).filter(Boolean); if (p.length) o += `<path d="M${p.join('L')}" fill="none" stroke="${c}" stroke-width="2"/>`; }
+  if (P) for (const [v, t, c] of [[P.tp, 'Obiettivo', 'var(--up)'], [P.fill, 'Ingresso', 'var(--ink)'], [P.stop, 'Stop', 'var(--dn)']]) o += `<path d="M0 ${Y(v)}H${W - R}" stroke="${c}" stroke-width="2" stroke-dasharray="6 4"/><text x="4" y="${Y(v) - 5}" fill="${c}" style="font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${t}</text>`;
+  let mk = false;
+  for (const t of S.trades || []) { const i = B.findIndex(b => t.inT >= b.t && t.inT < b.t + H4), j = B.findIndex(b => t.outT > b.t && t.outT <= b.t + H4); if (i < 0) continue; mk = true; o += (j >= 0 ? `<path d="M${X(i)} ${Y(t.fill)}L${X(j)} ${Y(t.exit)}" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(j)}" cy="${Y(t.exit)}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.500"/>` : '') + `<circle cx="${X(i)}" cy="${Y(t.fill)}" r="6" fill="var(--gold)" stroke="var(--ink)" stroke-width="2.500"/>`; }
+  if (sel >= 0) { const s = when(q.t); o += `<path d="M${X(k)} 8V${H - 30}" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="${Math.max(62, Math.min(W - R - 62, X(k)))}" y="4" text-anchor="middle" fill="var(--ink)" style="font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:5px">${esc(s)}</text>`; }
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = o;
+  $('key').innerHTML = '<span style="color:var(--blue)">Media veloce (21)</span><span style="color:var(--line2)">Media lenta (50)</span>' + (mk ? '<span>Cerchio pieno: ingresso. Vuoto: uscita.</span>' : '');
+}
+const scrub = e => { if (e.type === 'pointermove' && e.pointerType === 'mouse' && !e.buttons) return; const n = S ? bars().length : 0; if (!n) return; const r = $('cd').getBoundingClientRect(); sel = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / ((r.width - 48) / n)))); chart(); };
+$('cd').addEventListener('pointerdown', scrub); $('cd').addEventListener('pointermove', scrub);
+
+function ops() {
+  const all = S.trades || [], a = all.map((t, i) => [t, i]).filter(([t]) => flt === 'tutte' || (flt === 'vinte') === (t.pnl > 0)), p = S.pos;
+  let h = '';
+  if (p && flt === 'tutte') { const u = p.d * (S.last.price - p.fill) * p.qty; h += `<button class="op" data-i="p"><span><b>${side(p.d)}, aperta ora</b><span class="s m">${nf(p.qty, 1)} oz da ${usd(p.fill)}</span></span><b class="p ${cl(u)}">${sgn(u)}</b></button>`; }
+  h += a.map(([t, i]) => `<button class="op" data-i="${i}"><span><b>${side(t.d)}</b><span class="s m">${esc(dm(t.outT))}, chiusa per ${esc(t.why)}</span></span><b class="p ${cl(t.pnl)}">${sgn(t.pnl)}</b></button>`).join('');
+  if (all.length && flt === 'tutte') { const s = all.reduce((x, t) => x + t.pnl, 0); h += `<div class="row" style="padding-top:16px"><span class="m">Totale di ${all.length} ${all.length === 1 ? 'operazione chiusa' : 'operazioni chiuse'}</span><b class="${cl(s)}">${sgn(s)}</b></div>`; }
+  $('ops').innerHTML = h || `<p class="empty">${flt === 'vinte' ? 'Ancora nessuna operazione vinta.' : flt === 'perse' ? 'Nessuna operazione persa.' : 'Ancora nessuna operazione. Quando il bot ne apre una, la trovi qui.'}</p>`;
+}
+$('ops').addEventListener('click', e => {
+  const b = e.target.closest('.op'); if (!b) return;
+  const live = b.dataset.i === 'p', t = live ? S.pos : S.trades[+b.dataset.i], x = live ? S.last.price : t.exit, u = live ? t.d * (x - t.fill) * t.qty : t.pnl;
+  $('dt').innerHTML = `<div class="row"><h2 style="margin:0">${side(t.d)} di ${nf(t.qty, 1)} oz</h2><b class="${cl(u)}" style="font-size:24px;white-space:nowrap">${sgn(u)}</b></div><p class="m">${esc(t.setup)}, punteggio ${esc(t.score)}/100</p>${track(t, x)}<div class="kv two">${kv([['Ingresso', usd(t.fill)], [live ? 'Prezzo ora' : 'Uscita', usd(x)], ['Aperta', esc(when(t.openedAt || t.inT))], live ? ['Rischio massimo', usd(t.risk)] : ['Chiusa', esc(when(t.outT))]].concat(live ? [] : [['Durata', dur(t.outT - t.inT)], ['Motivo', esc(t.why.charAt(0).toUpperCase() + t.why.slice(1))]]))}</div>${live ? '' : `<p class="s m" style="margin-top:16px">Ha ${t.pnl >= 0 ? 'guadagnato' : 'perso'} ${nf(Math.abs(t.r))} volte la cifra messa a rischio.</p>`}<button class="cta" id="x">Chiudi</button>`;
+  $('dlg').showModal(); $('x').onclick = () => $('dlg').close();
+});
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+
+function results() {
+  const s = S.stats || { n: 0 }, n = s.n || 0;
+  $('res').innerHTML = kv([['Guadagno chiuso', sgn(S.balance - S.capital), S.balance < S.capital ? 'dn' : S.balance > S.capital ? 'up' : ''], ['Operazioni', n], ['Vinte', n ? share(s.winRate) : '—'], ['Calo massimo', nf((s.maxDD || 0) * 100, 1) + '%']]);
+  $('smp').innerHTML = n < 30 ? `<b>${n} di 30 operazioni</b><div class="prog"><i style="width:${n / 30 * 100}%"></i></div><p class="s m">Sotto le 30 operazioni questi numeri dipendono molto dal caso: non dicono ancora se il bot funziona.</p>` : `<p class="s m">Guadagni divisi per perdite: ${pf(s.pf)}. Sopra 1 il bot guadagna.</p>`;
+  const b = S.bt; $('btS').hidden = !b; if (!b) return;
+  const mx = Math.max(Math.abs(b.ret), Math.abs(b.buyHold), .01), r = (t, v) => `<div class="row"><span>${t}</span><b class="${cl(v)}">${pct(v)}</b></div><div class="h" style="width:${Math.max(2, Math.abs(v) / mx * 100)}%;background:var(--${cl(v)})"></div>`;
+  $('bt').innerHTML = `<p>Le stesse regole applicate ai prezzi reali dal ${esc(dm(b.from))} al ${esc(dm(b.to))}.</p><div class="vs">${r('Bot', b.ret)}${r('Comprare oro e tenerlo', b.buyHold)}</div><div class="kv">${kv([['Operazioni', b.n], ['Vinte', share(b.winRate)], ['Calo massimo', nf(b.maxDD * 100, 1) + '%']])}</div>`;
+  line($('btc'), b.curve, S.capital, 'var(--line2)', 150, true);
+  $('btn').textContent = `Conto partito da ${usd(S.capital, 0)}. Guadagni divisi per perdite: ${pf(b.pf)}.` + (b.n < 30 ? ' Il campione è piccolo: è un indizio, non una prova.' : '');
+}
+function diary() {
+  const op = x => /^(Apert|Chius)/.test(x.text), a = (S.log || []).filter(x => lf === 'tutto' || op(x)); let d = '', h = '';
+  for (const x of a) { const g = dt(x.at, { weekday: 'long', day: 'numeric', month: 'long' }); if (g !== d) { d = g; h += `<p class="day">${esc(g.charAt(0).toUpperCase() + g.slice(1))}</p>`; } h += `<div class="ev ${op(x) ? 'k' : ''}"><span class="m">${esc(hm(x.at))}</span><span>${esc(x.text)}</span></div>`; }
+  $('log').innerHTML = h || '<p class="empty">Ancora niente da mostrare.</p>';
+  const r = S.rules || {};
+  $('rules').innerHTML = ['Controlla il mercato circa ogni 15 minuti per stop e obiettivo; decide se aprire a ogni candela da 4 ore.', `Apre solo con almeno ${r.minScore} punti su 100 e un obiettivo pari ad almeno ${nf(r.minRR, 1)} volte il rischio.`, `Rischia al massimo l'${r.riskPct}% del conto per operazione, sempre con stop e obiettivo.`, 'Tiene una sola posizione alla volta.', `Chiude comunque dopo ${r.maxHold} candele (${nf(r.maxHold / 6, 0)} giorni di mercato).`, `Si ferma fino al giorno dopo se perde il ${r.dailyLossPct}% in un giorno.`, 'Nel fine settimana non apre nulla.'].map(t => `<li>${esc(t)}</li>`).join('');
+}
+async function load() {
+  if (snap || busy) return; busy = true; $('reload').classList.add('spin');
+  try { const r = await fetch('state.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; S = await r.json(); render(); }
+  catch { if (!S) { $('now').textContent = 'Non riesco a leggere lo stato del bot. Tocca la freccia in alto per riprovare.'; $('eq').textContent = '—'; } else { $('late').hidden = false; $('late').textContent = 'Aggiornamento non riuscito: vedi gli ultimi dati ricevuti.'; } }
+  busy = false; $('reload').classList.remove('spin');
+}
+const emb = $('botState').textContent.trim();
+if (emb) try { S = JSON.parse(emb); snap = true; $('reload').hidden = true; } catch { }
+go(location.hash.slice(1)); load();
+$('reload').addEventListener('click', load);
+let lw = innerWidth; addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setInterval(tick, 3e4); setInterval(() => { if (!document.hidden) load(); }, 3e5);
+document.fonts?.ready.then(render);
+}
+</script>
+</body>
+</html>
